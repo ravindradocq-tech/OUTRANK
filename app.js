@@ -1,52 +1,49 @@
 const supabaseUrl = 'https://kskegtsiswkiedxxyafq.supabase.co';
 const supabaseKey = 'sb_publishable_z53HWLlImBfqzfg7Ty9GxQ_oGFZCMTE';
 const sb = supabase.createClient(supabaseUrl, supabaseKey);
-const KEY = "outrank_mvp_listings_v1";
+let currentItems = [];
 
-const seed = [
-  {id:"1",name:"Nova AI",url:"https://example.com",description:"AI tools for modern teams.",bid:42,clicks:124},
-  {id:"2",name:"LaunchLab",url:"https://example.com",description:"A toolkit for startup founders.",bid:31,clicks:87},
-  {id:"3",name:"BuildStack",url:"https://example.com",description:"Simple infrastructure for builders.",bid:18,clicks:51}
-];
-
-function getListings(){
-  const raw = localStorage.getItem(KEY);
-  if(!raw){ localStorage.setItem(KEY, JSON.stringify(seed)); return seed; }
-  return JSON.parse(raw);
+async function getListings(){
+  const { data, error } = await sb
+    .from('listings')
+    .select('*')
+    .order('bid_amount', { ascending: false })
+    .order('updated_at', { ascending: true });
+  if(error){ console.error(error); return []; }
+  return data;
 }
-function saveListings(x){ localStorage.setItem(KEY, JSON.stringify(x)); }
 
-function render(){
+async function render(){
   const board = document.getElementById("board");
-  const items = getListings().sort((a,b)=>b.bid-a.bid || a.created-a.created);
-  document.getElementById("listing-count").textContent = `${items.length} listings`;
-  board.innerHTML = items.map((x,i)=>`
+  currentItems = await getListings();
+  document.getElementById("listing-count").textContent = `${currentItems.length} listings`;
+  board.innerHTML = currentItems.map((x,i)=>`
     <article class="row">
       <div class="rank ${i===0?'top':''}">#${i+1}</div>
       <div>
         <div class="name">${escapeHtml(x.name)}</div>
-        <div class="desc">${escapeHtml(x.description || x.url)}</div>
+        <div class="desc">${escapeHtml(x.description || x.website_url)}</div>
       </div>
-      <div class="bid">$${Number(x.bid).toFixed(0)}</div>
+      <div class="bid">$${Number(x.bid_amount).toFixed(0)}</div>
       <div class="clicks">${x.clicks||0} clicks</div>
       <button class="outbid" onclick="outbid('${x.id}')">Outbid →</button>
     </article>`).join("");
 }
 
 function outbid(id){
-  const items=getListings();
-  const target=items.find(x=>x.id===id);
-  const max=Math.max(...items.map(x=>Number(x.bid)),0);
-  const next=Math.max(Number(target.bid)+1,max+1);
+  const target = currentItems.find(x=>x.id===id);
+  if(!target) return;
+  const max = Math.max(...currentItems.map(x=>Number(x.bid_amount)), 0);
+  const next = Math.max(Number(target.bid_amount)+1, max+1);
   document.getElementById("bid").value=next;
   document.getElementById("name").value=target.name;
-  document.getElementById("url").value=target.url;
+  document.getElementById("url").value=target.website_url;
   document.getElementById("description").value=target.description||"";
   document.getElementById("form-message").textContent=`To take the next position, place a test bid of $${next}.`;
   location.hash="submit";
 }
 
-document.getElementById("listing-form").addEventListener("submit",e=>{
+document.getElementById("listing-form").addEventListener("submit", async e=>{
   e.preventDefault();
   const name=document.getElementById("name").value.trim();
   const url=document.getElementById("url").value.trim();
@@ -54,21 +51,43 @@ document.getElementById("listing-form").addEventListener("submit",e=>{
   const bid=Number(document.getElementById("bid").value);
   const msg=document.getElementById("form-message");
   if(!name || !url || !Number.isFinite(bid) || bid<1){msg.textContent="Please enter valid details.";return;}
-  const items=getListings();
+
   const clean=url.replace(/\/$/,"").toLowerCase();
-  const existing=items.find(x=>x.url.replace(/\/$/,"").toLowerCase()===clean);
+
+  const { data: existingRows, error: findError } = await sb
+    .from('listings')
+    .select('*')
+    .ilike('website_url', clean);
+
+  if(findError){ msg.textContent="Something went wrong. Try again."; console.error(findError); return; }
+
+  const existing = existingRows && existingRows[0];
+
   if(existing){
-    if(bid<=Number(existing.bid)){msg.textContent=`Your bid must be higher than $${existing.bid}.`;return;}
-    existing.bid=bid; existing.name=name; existing.description=description;
+    if(bid<=Number(existing.bid_amount)){
+      msg.textContent=`Your bid must be higher than $${existing.bid_amount}.`;
+      return;
+    }
+    const { error: updateError } = await sb
+      .from('listings')
+      .update({ name, description, bid_amount: bid, updated_at: new Date().toISOString() })
+      .eq('id', existing.id);
+    if(updateError){ msg.textContent="Update failed."; console.error(updateError); return; }
     msg.textContent=`Updated. ${name} is now bidding $${bid}.`;
-  }else{
-    items.push({id:crypto.randomUUID(),name,url,description,bid,clicks:0,created:Date.now()});
+  } else {
+    const { error: insertError } = await sb
+      .from('listings')
+      .insert({ name, website_url: clean, description, bid_amount: bid, clicks: 0 });
+    if(insertError){ msg.textContent="Could not add listing."; console.error(insertError); return; }
     msg.textContent=`Added ${name} with a $${bid} test bid.`;
   }
-  saveListings(items); render(); e.target.reset();
+
+  await render();
+  e.target.reset();
 });
 
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 }
+
 render();
