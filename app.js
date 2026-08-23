@@ -1,3 +1,6 @@
+const supabaseUrl = 'https://kskegtsiswkiedxxyafq.supabase.co';
+const supabaseKey = 'sb_publishable_z53HWLlImBfqzfg7Ty9GxQ_oGFZCMTE';
+const sb = supabase.createClient(supabaseUrl, supabaseKey);
 const KEY = "outrank_mvp_listings_v1";
 
 const seed = [
