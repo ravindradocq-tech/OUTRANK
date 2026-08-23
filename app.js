@@ -59,7 +59,7 @@ document.getElementById("listing-form").addEventListener("submit", async e=>{
     .select('*')
     .ilike('website_url', clean);
 
-  if(findError){ msg.textContent="Something went wrong. Try again."; console.error(findError); return; }
+  if(insertError){ msg.textContent="ERROR: " + insertError.message; console.error(insertError); return; }
 
   const existing = existingRows && existingRows[0];
 
