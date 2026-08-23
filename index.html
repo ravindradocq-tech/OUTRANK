@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OUTRANK — Pay. Rank. Get Seen.</title>
+  <meta name="description" content="A live pay-to-rank leaderboard for websites and startups.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="brand">OUTRANK<span>.</span></div>
+    <a href="#submit" class="nav-btn">Get Listed</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow">LIVE PAID LEADERBOARD</div>
+      <h1>Pay.<br><span>Rank.</span><br>Get Seen.</h1>
+      <p>Compete for attention. The higher your bid, the higher you rank.</p>
+      <div class="hero-actions">
+        <a href="#leaderboard" class="primary">View leaderboard</a>
+        <a href="#submit" class="secondary">Claim a spot →</a>
+      </div>
+    </section>
+
+    <section id="leaderboard" class="board-section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">LIVE NOW</div>
+          <h2>Top websites</h2>
+        </div>
+        <div id="listing-count" class="count">0 listings</div>
+      </div>
+      <div id="board" class="board"></div>
+    </section>
+
+    <section id="submit" class="submit-section">
+      <div class="form-card">
+        <div class="eyebrow">GET LISTED</div>
+        <h2>Take your position.</h2>
+        <p class="muted">This MVP uses test bids. Real payments can be connected after validation.</p>
+        <form id="listing-form">
+          <label>Name<input id="name" required maxlength="80" placeholder="Your startup"></label>
+          <label>Website URL<input id="url" required type="url" placeholder="https://example.com"></label>
+          <label>Short description<textarea id="description" maxlength="180" placeholder="What do you build?"></textarea></label>
+          <label>Bid (USD)<input id="bid" required type="number" min="1" step="1" placeholder="10"></label>
+          <button class="primary full" type="submit">Place test bid →</button>
+        </form>
+        <div id="form-message" class="message"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>OUTRANK © 2026</div>
+    <div>Paid placement • Test MVP</div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
